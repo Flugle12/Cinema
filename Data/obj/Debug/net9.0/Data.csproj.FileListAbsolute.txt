@@ -1,0 +1,17 @@
+/root/Cinema/Data/bin/Debug/net9.0/Data.deps.json
+/root/Cinema/Data/bin/Debug/net9.0/Data.runtimeconfig.json
+/root/Cinema/Data/bin/Debug/net9.0/Data.dll
+/root/Cinema/Data/bin/Debug/net9.0/Data.pdb
+/root/Cinema/Data/bin/Debug/net9.0/Domain.dll
+/root/Cinema/Data/bin/Debug/net9.0/Domain.pdb
+/root/Cinema/Data/obj/Debug/net9.0/Data.csproj.AssemblyReference.cache
+/root/Cinema/Data/obj/Debug/net9.0/Data.GeneratedMSBuildEditorConfig.editorconfig
+/root/Cinema/Data/obj/Debug/net9.0/Data.AssemblyInfoInputs.cache
+/root/Cinema/Data/obj/Debug/net9.0/Data.AssemblyInfo.cs
+/root/Cinema/Data/obj/Debug/net9.0/Data.csproj.CoreCompileInputs.cache
+/root/Cinema/Data/obj/Debug/net9.0/Data.csproj.Up2Date
+/root/Cinema/Data/obj/Debug/net9.0/Data.dll
+/root/Cinema/Data/obj/Debug/net9.0/refint/Data.dll
+/root/Cinema/Data/obj/Debug/net9.0/Data.pdb
+/root/Cinema/Data/obj/Debug/net9.0/Data.genruntimeconfig.cache
+/root/Cinema/Data/obj/Debug/net9.0/ref/Data.dll

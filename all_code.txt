@@ -1,0 +1,1180 @@
+// Services/Implementations/ClientService.cs
+using Data.Repository;
+using Domain.Models;
+using Services.Interfaces;
+
+namespace Services.Services;
+
+public class ClientService : IClientService
+{
+    private readonly IClientRepository _clientRepository;
+
+    public ClientService(IClientRepository clientRepository)
+    {
+        _clientRepository = clientRepository;
+    }
+
+    public async Task<Client?> GetByIdAsync(Guid id)
+    {
+        return await _clientRepository.GetByIdAsync(id);
+    }
+
+    public async Task<IEnumerable<Client>> GetAllAsync()
+    {
+        return await _clientRepository.GetAllAsync();
+    }
+
+    public async Task<(Client? client, string error)> CreateClientAsync(string name, string surname, int age, string phone)
+    {
+        var (client, error) = Client.Create(name, surname, age, phone);
+        if (!string.IsNullOrEmpty(error) || client == null)
+            return (null, error);
+
+        var createdClient = await _clientRepository.AddAsync(client);
+        return (createdClient, string.Empty);
+    }
+
+    public async Task<(Client? client, string error)> UpdateClientAsync(Guid id, string name, string surname, int age, string phone)
+    {
+        var existingClient = await _clientRepository.GetByIdAsync(id);
+        if (existingClient == null)
+            return (null, "Client not found");
+
+        var (updatedClient, error) = Client.Create(name, surname, age, phone);
+        if (!string.IsNullOrEmpty(error) || updatedClient == null)
+            return (null, error);
+
+        var result = await _clientRepository.UpdateAsync(updatedClient);
+        return (result, string.Empty);
+    }
+
+    public async Task<bool> DeleteAsync(Guid id)
+    {
+        return await _clientRepository.DeleteAsync(id);
+    }
+
+    public async Task<bool> ClientAsync(Guid id)
+    {
+        return await _clientRepository.ExistsAsync(id);
+    }
+
+    public Task<Client?> GetByIdASync(Guid id)
+    {
+        throw new NotImplementedException();
+    }
+
+    public Task<bool> ExistAsync(Guid id)
+    {
+        throw new NotImplementedException();
+    }
+}using System;
+using Data.Repository;
+using Domain.Models;
+using Services.Interfaces;
+
+namespace Services.Services;
+
+public class HallService : IHallService
+{
+
+    private readonly IHallRepository _hallRepository;
+
+    public HallService(IHallRepository hallRepository) 
+    {
+        _hallRepository = hallRepository;
+    }
+
+
+    public Task<bool> CanDeleteHallAsync(Guid id)
+    {
+        throw new NotImplementedException();
+    }
+
+    public Task<(Hall? Hall, string Error)> CreateHallAsync(int numberOfSeats)
+    {
+        var (hall, error) = Hall.Create(numberOfSeats);
+        if (!string.IsNullOrEmpty(error) || hall == null)
+         
+    }
+
+    public Task<bool> DeleteAsync(Guid id)
+    {
+        throw new NotImplementedException();
+    }
+
+    public Task<(bool Success, string Error)> DeleteHallAsync(Guid id)
+    {
+        throw new NotImplementedException();
+    }
+
+    public Task<bool> ExistAsync(Guid id)
+    {
+        throw new NotImplementedException();
+    }
+
+    public async Task<IEnumerable<Hall>> GetAllAsync()
+    {
+        return await _hallRepository.GetAllAsync();
+    }
+
+    public async Task<Hall?> GetByIdASync(Guid id)
+    {
+        return await _hallRepository.GetByIdAsync(id);
+    }
+
+    public Task<int> GetHallCapacityAsync(Guid id)
+    {
+        throw new NotImplementedException();
+    }
+
+    public Task<(Hall? Hall, string Error)> UpdateHallAsync(Guid id, int numberOfSeats)
+    {
+        throw new NotImplementedException();
+    }
+}
+// Services/Implementations/SessionService.cs
+using Data.Repository;
+using Domain.Models;
+using Services.Interfaces;
+
+namespace Services.Services;
+
+public class SessionService : ISessionService
+{
+    private readonly ISessionRepository _sessionRepository;
+    private readonly IFilmRepository _filmRepository;
+    private readonly IHallRepository _hallRepository;
+
+    public SessionService(
+        ISessionRepository sessionRepository,
+        IFilmRepository filmRepository,
+        IHallRepository hallRepository)
+    {
+        _sessionRepository = sessionRepository;
+        _filmRepository = filmRepository;
+        _hallRepository = hallRepository;
+    }
+
+    public async Task<IEnumerable<Session>> GetAllAsync()
+    {
+        return await _sessionRepository.GetAllAsync();
+    }
+
+    public async Task<(Session? Session, string Error)> CreateSessionAsync(Guid filmId, Guid hallId, DateTime sessionTime)
+    {
+        // Проверяем существование фильма и зала
+        var film = await _filmRepository.GetByIdAsync(filmId);
+        var hall = await _hallRepository.GetByIdAsync(hallId);
+
+        if (film == null)
+            return (null, "Film not found");
+        
+        if (hall == null)
+            return (null, "Hall not found");
+
+        // Проверяем, нет ли конфликта сеансов в этом зале
+        var existingSessions = await _sessionRepository.GetAllAsync();
+        var conflictingSession = existingSessions.FirstOrDefault(s => 
+            s.HallId == hallId && 
+            Math.Abs((s.SessionTime - sessionTime).TotalHours) < 3); // 3 часа между сеансами
+
+        if (conflictingSession != null)
+            return (null, "Session time conflicts with existing session in this hall");
+
+        var (session, error) = Session.Create(filmId, hallId, sessionTime, film, hall);
+        if (!string.IsNullOrEmpty(error) || session == null)
+            return (null, error);
+
+        var createdSession = await _sessionRepository.AddAsync(session);
+        return (createdSession, string.Empty);
+    }
+
+    public async Task<(Session? Session, string Error)> UpdateSessionAsync(Guid id, Guid filmId, Guid hallId, DateTime sessionTime)
+    {
+        var existingSession = await _sessionRepository.GetByIdAsync(id);
+        if (existingSession == null)
+            return (null, "Session not found");
+
+        var film = await _filmRepository.GetByIdAsync(filmId);
+        var hall = await _hallRepository.GetByIdAsync(hallId);
+
+        if (film == null)
+            return (null, "Film not found");
+        
+        if (hall == null)
+            return (null, "Hall not found");
+
+        var (updatedSession, error) = Session.Create(filmId, hallId, sessionTime, film, hall);
+        if (!string.IsNullOrEmpty(error) || updatedSession == null)
+            return (null, error);
+
+        var result = await _sessionRepository.UpdateAsync(updatedSession);
+        return (result, string.Empty);
+    }
+
+    public async Task<bool> DeleteAsync(Guid id)
+    {
+        return await _sessionRepository.DeleteAsync(id);
+    }
+
+    public async Task<IEnumerable<Session>> GetSessionsByFilmAsync(Guid filmId)
+    {
+        var allSessions = await _sessionRepository.GetAllAsync();
+        return allSessions.Where(s => s.FilmId == filmId);
+    }
+
+    public async Task<IEnumerable<Session>> GetSessionsByDateAsync(DateTime date)
+    {
+        var allSessions = await _sessionRepository.GetAllAsync();
+        return allSessions.Where(s => s.SessionTime.Date == date.Date);
+    }
+
+    public Task<bool> ExistAsync(Guid id)
+    {
+        throw new NotImplementedException();
+    }
+
+    public async Task<Session?> GetByIdASync(Guid id)
+    {
+        return await _sessionRepository.GetByIdAsync(id);
+    }
+}using Data.Repository;
+using Domain.Models;
+using Services.Interfaces;
+
+namespace Services.Services;
+
+public class ClientSessionService : IClientSessionService
+{
+    private readonly IClientSessionRepository _clientSessionRepository;
+    private readonly IClientRepository _clientRepository;
+    private readonly ISessionRepository _sessionRepository;
+
+    public ClientSessionService(
+        IClientSessionRepository clientSessionRepository,
+        IClientRepository clientRepository,
+        ISessionRepository sessionRepository)
+    {
+        _clientSessionRepository = clientSessionRepository;
+        _clientRepository = clientRepository;
+        _sessionRepository = sessionRepository;
+    }
+
+    public async Task<IEnumerable<ClientSession>> GetAllAsync()
+    {
+        return await _clientSessionRepository.GetAllAsync();
+    }
+
+    public async Task<(ClientSession? ClientSession, string Error)> CreateClientSessionAsync(Guid clientId, Guid sessionId)
+    {
+        // Проверяем существование клиента и сеанса
+        var client = await _clientRepository.GetByIdAsync(clientId);
+        var session = await _sessionRepository.GetByIdAsync(sessionId);
+
+        if (client == null)
+            return (null, "Client not found");
+        
+        if (session == null)
+            return (null, "Session not found");
+
+        // Проверяем, не забронировал ли уже клиент это место
+        var existingClientSessions = await _clientSessionRepository.GetAllAsync();
+        var existingBooking = existingClientSessions.FirstOrDefault(cs => 
+            cs.ClientId == clientId && cs.SessionId == sessionId);
+
+        if (existingBooking != null)
+            return (null, "Client already booked this session");
+
+        // Проверяем доступность мест
+        var sessionBookings = existingClientSessions.Count(cs => cs.SessionId == sessionId);
+        if (sessionBookings >= session.Hall.NumberOfSeats)
+            return (null, "No available seats for this session");
+
+        var (clientSession, error) = ClientSession.Create(client, session);
+        if (!string.IsNullOrEmpty(error) || clientSession == null)
+            return (null, error);
+
+        var createdClientSession = await _clientSessionRepository.AddAsync(clientSession);
+        return (createdClientSession, string.Empty);
+    }
+
+    public async Task<bool> DeleteAsync(Guid id)
+    {
+        return await _clientSessionRepository.DeleteAsync(id);
+    }
+
+    public async Task<IEnumerable<ClientSession>> GetClientSessionsByClientAsync(Guid clientId)
+    {
+        var allClientSessions = await _clientSessionRepository.GetAllAsync();
+        return allClientSessions.Where(cs => cs.ClientId == clientId);
+    }
+
+    public async Task<IEnumerable<ClientSession>> GetClientSessionsBySessionAsync(Guid sessionId)
+    {
+        var allClientSessions = await _clientSessionRepository.GetAllAsync();
+        return allClientSessions.Where(cs => cs.SessionId == sessionId);
+    }
+
+    public async Task<int> GetAvailableSeatsCountAsync(Guid sessionId)
+    {
+        var session = await _sessionRepository.GetByIdAsync(sessionId);
+        if (session == null) return 0;
+
+        var sessionBookings = (await GetClientSessionsBySessionAsync(sessionId)).Count();
+        return session.Hall.NumberOfSeats - sessionBookings;
+    }
+
+    public async Task<ClientSession?> GetByIdASync(Guid id)
+    {
+        return await _clientSessionRepository.GetByIdAsync(id);
+    }
+
+    public Task<bool> ExistAsync(Guid id)
+    {
+        throw new NotImplementedException();
+    }
+}// <auto-generated/>
+global using global::System;
+global using global::System.Collections.Generic;
+global using global::System.IO;
+global using global::System.Linq;
+global using global::System.Net.Http;
+global using global::System.Threading;
+global using global::System.Threading.Tasks;
+//------------------------------------------------------------------------------
+// <auto-generated>
+//     This code was generated by a tool.
+//
+//     Changes to this file may cause incorrect behavior and will be lost if
+//     the code is regenerated.
+// </auto-generated>
+//------------------------------------------------------------------------------
+
+using System;
+using System.Reflection;
+
+[assembly: System.Reflection.AssemblyCompanyAttribute("Services")]
+[assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
+[assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyProductAttribute("Services")]
+[assembly: System.Reflection.AssemblyTitleAttribute("Services")]
+[assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
+
+// Generated by the MSBuild WriteCodeFragment class.
+
+// <autogenerated />
+using System;
+using System.Reflection;
+[assembly: global::System.Runtime.Versioning.TargetFrameworkAttribute(".NETCoreApp,Version=v9.0", FrameworkDisplayName = ".NET 9.0")]
+using System;
+using Domain.Models;
+
+namespace Services.Interfaces;
+
+public interface IClientSessionService : IService<ClientSession>
+{
+    Task<(ClientSession? ClientSession, string Error)> CreateClientSessionAsync(Guid clientId, Guid sessionId);
+    Task<IEnumerable<ClientSession>> GetClientSessionsByClientAsync(Guid clientId);
+    Task<IEnumerable<ClientSession>> GetClientSessionsBySessionAsync(Guid sessionId);
+    Task<int> GetAvailableSeatsCountAsync(Guid sessionId);
+}
+using System;
+using Domain.Models;
+
+namespace Services.Interfaces;
+
+public interface ISessionService : IService<Session>
+{
+    Task<(Session? Session, string Error)> CreateSessionAsync(Guid filmId, Guid hallId, DateTime sessionTime);
+    Task<(Session? Session, string Error)> UpdateSessionAsync(Guid id, Guid filmId, Guid hallId, DateTime sessionTime);
+
+    Task<IEnumerable<Session>> GetSessionsByFilmAsync(Guid filmId);
+    Task<IEnumerable<Session>> GetSessionsByDateAsync(DateTime date);
+
+}   
+using System;
+using Domain.Models;
+
+namespace Services.Interfaces;
+
+public interface IHallService : IService<Hall>
+{
+    Task<(Hall? Hall, string Error)> CreateHallAsync(int numberOfSeats);
+    Task<(Hall? Hall, string Error)> UpdateHallAsync(Guid id, int numberOfSeats);
+    Task<(bool Success, string Error)> DeleteHallAsync(Guid id);
+    Task<bool> CanDeleteHallAsync(Guid id);
+     Task<int> GetHallCapacityAsync(Guid id);
+}
+using System;
+using Domain.Models;
+
+namespace Services.Interfaces;
+
+public interface IFilmService : IService<Film>
+{
+     Task<(Film? Film, string Error)> CreateFilmAsync(string title, string description, float rate, byte[]? poster = null);
+    Task<(Film? Film, string Error)> UpdateFilmAsync(Guid id, string title, string description, float rate, byte[]? poster = null);
+}
+using System;
+
+namespace Services.Interfaces;
+
+public interface IService<T> where T : class
+{
+    Task<T?> GetByIdASync(Guid id);
+    Task<IEnumerable<T>> GetAllAsync();
+    Task<bool> DeleteAsync(Guid id);
+    Task<bool> ExistAsync(Guid id);
+    // Task<(T? t, string Error)> CreateAsync();
+}
+using System;
+using Domain.Models;
+
+namespace Services.Interfaces;
+
+public interface IClientService : IService<Client>
+{
+    Task<(Client? client, string? error)> CreateClientAsync(string name, string surname, int age, string phone);
+    Task<(Client? client, string? error)> UpdateClientAsync(Guid id, string name, string surname, int age, string phone);
+}
+using System;
+using AutoMapper;
+using Data.Entities;
+using Domain.Models;
+
+namespace Data.Mappers;
+
+public class DataProfile : Profile
+{
+    public DataProfile()
+    {
+        //Client mappings
+        CreateMap<ClientEntity, Client>()
+            .ConstructUsing(src => Client.Create(src.Id, src.Name, src.Surname, src.Age, src.Phone).Client!)
+            .ReverseMap()
+            .ForMember(dest => dest.ClientSessions, opt => opt.Ignore());
+
+        //Film mapping
+        CreateMap<FilmEntity, Film>()
+            .ConstructUsing(src => Film.Create(src.Id, src.Title, src.Description, src.Rate, src.Poster).Film!)
+            .ReverseMap()
+            .ForMember(dest => dest.Sessions, opt => opt.Ignore());
+
+        //Hall mapping
+        CreateMap<HallEntity, Hall>()
+            .ConstructUsing(src => Hall.Create(src.Id, src.NumberOfSeats).Hall!)
+            .ReverseMap()
+            .ForMember(dest => dest.Sessions, opt => opt.Ignore());
+
+        //Session mapping
+        CreateMap<SessionEntity, Session>()
+            .ConstructUsing((src, context) => 
+            {
+                var film = context.Mapper.Map<Film>(src.Film);
+                var hall = context.Mapper.Map<Hall>(src.Hall);
+                return Session.Create(src.Id, src.FilmId, src.HallId, src.SessionTime, film, hall).Session!;
+            })
+            .ReverseMap()
+            .ForMember(dest => dest.ClientSessions, opt => opt.Ignore())
+            .ForMember(dest => dest.Film, opt => opt.Ignore())
+            .ForMember(dest => dest.Hall, opt => opt.Ignore());
+
+        //ClientSession mapping
+        CreateMap<ClientSessionEntity, ClientSession>()
+            .ConstructUsing((src, context) => 
+            {
+                var client = context.Mapper.Map<Client>(src.Client);
+                var session = context.Mapper.Map<Session>(src.Session);
+                return ClientSession.Create(src.Id, src.ClientId, src.SessionId, client, session).ClientSession!;
+            })
+            .ReverseMap()
+            .ForMember(dest => dest.Client, opt => opt.Ignore())
+            .ForMember(dest => dest.Session, opt => opt.Ignore());
+    }
+}
+﻿using Data.Entities;
+using Microsoft.EntityFrameworkCore;
+
+namespace Data;
+
+public class AppDbContext : DbContext
+{
+    public AppDbContext(DbContextOptions<AppDbContext> options)
+        : base(options)
+    {
+
+    }
+
+    public DbSet<ClientEntity> Client { get; set; }
+    public DbSet<ClientSessionEntity> ClientSession { get; set; }
+    public DbSet<FilmEntity> Film { get; set; }
+    public DbSet<HallEntity> Hall { get; set; }
+    public DbSet<SessionEntity> Session { get; set; }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<ClientSessionEntity>()
+            .HasKey(cs => cs.Id);
+
+        modelBuilder.Entity<ClientSessionEntity>()
+            .HasIndex(cs => new { cs.ClientId, cs.SessionId })
+            .IsUnique();
+
+        modelBuilder.Entity<ClientSessionEntity>()
+            .HasOne(cs => cs.Client)
+            .WithMany(c => c.ClientSessions)
+            .HasForeignKey(c => c.ClientId);
+
+        modelBuilder.Entity<ClientSessionEntity>()
+            .HasOne(cs => cs.Session)
+            .WithMany(s => s.ClientSessions)
+            .HasForeignKey(s => s.SessionId);
+
+
+        modelBuilder.Entity<SessionEntity>()
+            .HasOne(s => s.Film)
+            .WithMany(f => f.Sessions)
+            .HasForeignKey(s => s.FilmId);
+
+        modelBuilder.Entity<SessionEntity>()
+            .HasOne(s => s.Hall)
+            .WithMany(h => h.Sessions)
+            .HasForeignKey(s => s.HallId);
+    }
+    
+}using System;
+
+namespace Data.Entities;
+
+public class HallEntity : BaseEntity
+{
+    public int NumberOfSeats { get; set; }    
+    public List<SessionEntity> Sessions { get; set; } = new();
+}
+using System;
+
+namespace Data.Entities;
+
+public class BaseEntity
+{
+    public Guid Id { get; set; }
+}
+using System;
+
+namespace Data.Entities;
+
+public class FilmEntity : BaseEntity
+{
+    public string Title { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public float Rate { get; set; }
+    public byte[]? Poster { get; set; }
+    
+    public List<SessionEntity> Sessions { get; set; } = new();
+}
+using System;
+
+namespace Data.Entities;
+
+public class ClientEntity : BaseEntity
+{
+    public string Name { get; set; } = string.Empty;
+    public string Surname { get; set; } = string.Empty;
+    public int Age { get; set; }
+    public string Phone { get; set; } = string.Empty;
+    
+    public List<ClientSessionEntity> ClientSessions { get; set; } = new();
+}
+using System;
+
+namespace Data.Entities;
+// создай бащовую Entity от которой будешь наследоваться к другим 
+public class SessionEntity : BaseEntity
+{
+    public DateTime SessionTime { get; set; }
+    
+    // Foreign  Key
+    public Guid FilmId { get; set; }
+    public Guid HallId { get; set; }
+    
+    // Navigations
+    public FilmEntity Film { get; set; } = null!;
+    public HallEntity Hall { get; set; } = null!;
+    public List<ClientSessionEntity> ClientSessions { get; set; } = new();
+
+}
+using System;
+
+namespace Data.Entities;
+
+public class ClientSessionEntity : BaseEntity
+{
+    public Guid ClientId { get; set; }
+    public Guid SessionId { get; set; }
+    public ClientEntity Client { get; set; } = null!;
+    public SessionEntity Session { get; set; } = null!;
+}
+// <auto-generated/>
+global using global::System;
+global using global::System.Collections.Generic;
+global using global::System.IO;
+global using global::System.Linq;
+global using global::System.Net.Http;
+global using global::System.Threading;
+global using global::System.Threading.Tasks;
+//------------------------------------------------------------------------------
+// <auto-generated>
+//     This code was generated by a tool.
+//
+//     Changes to this file may cause incorrect behavior and will be lost if
+//     the code is regenerated.
+// </auto-generated>
+//------------------------------------------------------------------------------
+
+using System;
+using System.Reflection;
+
+[assembly: System.Reflection.AssemblyCompanyAttribute("Data")]
+[assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
+[assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyProductAttribute("Data")]
+[assembly: System.Reflection.AssemblyTitleAttribute("Data")]
+[assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
+
+// Generated by the MSBuild WriteCodeFragment class.
+
+// <autogenerated />
+using System;
+using System.Reflection;
+[assembly: global::System.Runtime.Versioning.TargetFrameworkAttribute(".NETCoreApp,Version=v9.0", FrameworkDisplayName = ".NET 9.0")]
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Linq.Expressions;
+using System.Threading.Tasks;
+using AutoMapper;
+using Data.Entities;
+using Microsoft.EntityFrameworkCore;
+
+namespace Data.Repository;
+
+public abstract class BaseRepository<TEntity, TDomain> : IRepository<TDomain> 
+    where TEntity : BaseEntity
+    where TDomain : class
+{
+    protected readonly AppDbContext _context;
+    protected readonly DbSet<TEntity> _dbSet;
+    protected readonly IMapper _mapper;
+
+    protected BaseRepository(
+        AppDbContext context,
+        IMapper mapper)
+    {
+        _context = context ?? throw new ArgumentNullException(nameof(context));
+        _dbSet = _context.Set<TEntity>();
+        _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
+    }
+
+    public virtual async Task<TDomain?> GetByIdAsync(Guid id)
+    {
+        var entity = await _dbSet.FindAsync(id);
+        return entity != null ?  _mapper.Map<TDomain>(entity) : null;
+    }
+
+    public virtual async Task<IEnumerable<TDomain>> GetAllAsync()
+    {
+        var entities = await _dbSet
+            .AsNoTracking()
+            .ToListAsync();
+
+        return _mapper.Map<IEnumerable<TDomain>>(entities);
+    }
+
+    public virtual async Task<TDomain> AddAsync(TDomain domainModel)
+    {
+        var entity = _mapper.Map<TEntity>(domainModel);
+        await _dbSet.AddAsync(entity);
+        await _context.SaveChangesAsync();
+        return _mapper.Map<TDomain>(entity);
+    }
+
+    public virtual async Task<TDomain> UpdateAsync(TDomain domainModel)
+    {
+        var entity = _mapper.Map<TEntity>(domainModel);
+        _dbSet.Update(entity);
+        await _context.SaveChangesAsync();
+        return _mapper.Map<TDomain>(entity);
+    }
+
+    public virtual async Task<bool> DeleteAsync(Guid id)
+    {
+        var entity = await _dbSet.FindAsync(id);
+        if (entity == null) return false;
+
+        _dbSet.Remove(entity);
+        return await _context.SaveChangesAsync() > 0;
+    }
+    
+    public virtual async Task<bool> ExistsAsync(Guid id)
+    {
+        return await _dbSet.AnyAsync(e => e.Id == id);
+    }
+
+    // public virtual async Task<IEnumerable<TDomain>> FindAsync(
+    //     Expression<Func<TEntity, bool>> predicate,
+    //     params Expression<Func<TEntity, object>>[] includes)
+    // {
+    //     var query = _dbSet.AsQueryable();
+        
+    //     foreach (var include in includes)
+    //     {
+    //         query = query.Include(include);
+    //     }
+
+    //     return await query
+    //         .Where(predicate)
+    //         .AsNoTracking()
+    //         .Select(e => _toDomain(e))
+    //         .ToListAsync();
+    // }
+
+    // public virtual async Task<TDomain?> FirstOrDefaultAsync(
+    //     Expression<Func<TEntity, bool>> predicate,
+    //     params Expression<Func<TEntity, object>>[] includes)
+    // {
+    //     var query = _dbSet.AsQueryable();
+        
+    //     foreach (var include in includes)
+    //     {
+    //         query = query.Include(include);
+    //     }
+
+    //     var entity = await query
+    //         .FirstOrDefaultAsync(predicate);
+            
+    //     return entity != null ? _toDomain(entity) : null;
+    // }
+
+    // public virtual async Task<int> CountAsync(Expression<Func<TEntity, bool>>? predicate = null)
+    // {
+    //     return predicate != null 
+    //         ? await _dbSet.CountAsync(predicate)
+    //         : await _dbSet.CountAsync();
+    // }
+
+    // public virtual async Task<(IEnumerable<TDomain> Items, int TotalCount)> GetPagedAsync(
+    //     int pageNumber,
+    //     int pageSize,
+    //     Expression<Func<TEntity, bool>>? predicate = null,
+    //     Expression<Func<TEntity, object>>? orderBy = null,
+    //     bool ascending = true)
+    // {
+    //     var query = _dbSet.AsQueryable();
+
+    //     if (predicate != null)
+    //     {
+    //         query = query.Where(predicate);
+    //     }
+
+    //     var totalCount = await query.CountAsync();
+
+    //     if (orderBy != null)
+    //     {
+    //         query = ascending 
+    //             ? query.OrderBy(orderBy) 
+    //             : query.OrderByDescending(orderBy);
+    //     }
+
+    //     var items = await query
+    //         .Skip((pageNumber - 1) * pageSize)
+    //         .Take(pageSize)
+    //         .AsNoTracking()
+    //         .Select(e => _toDomain(e))
+    //         .ToListAsync();
+
+    //     return (items, totalCount);
+    // }
+}
+using System;
+using AutoMapper;
+using Data.Entities;
+using Domain.Models;
+
+namespace Data.Repository;
+
+public interface IFilmRepository : IRepository<Film> { }
+
+public class FilmRepository : BaseRepository<FilmEntity, Film>, IFilmRepository
+{
+    public FilmRepository(AppDbContext context, IMapper mapper)
+        : base(context, mapper) { }
+}
+using System;
+using AutoMapper;
+using Data.Entities;
+using Domain.Models;
+
+namespace Data.Repository;
+
+public interface IClientRepository : IRepository<Client> { }
+
+public class ClientRepository : BaseRepository<ClientEntity, Client>, IClientRepository
+{
+    public ClientRepository(AppDbContext context, IMapper mapper)
+        : base(context, mapper) { }
+}
+using System;
+using System.Diagnostics.Contracts;
+using AutoMapper;
+using Data.Entities;
+using Domain.Models;
+
+namespace Data.Repository;
+
+public interface IHallRepository : IRepository<Hall> { }
+public class HallRepository : BaseRepository<HallEntity, Hall>, IHallRepository
+{
+    public HallRepository(AppDbContext context, IMapper mapper)
+        : base(context, mapper) { }
+}
+using System;
+using AutoMapper;
+using Data.Entities;
+using Domain.Models;
+
+namespace Data.Repository;
+
+public interface ISessionRepository : IRepository<Session> { }
+
+public class SessionRepository : BaseRepository<SessionEntity, Session>, ISessionRepository 
+{
+    public SessionRepository(AppDbContext context, IMapper mapper)
+        : base(context, mapper) { }
+}
+using System;
+using System.Linq.Expressions;
+
+namespace Data.Repository;
+
+public interface IRepository<T> where T : class
+{
+     // Basic CRUD
+    Task<T?> GetByIdAsync(Guid id);
+    Task<IEnumerable<T>> GetAllAsync();
+    Task<T> AddAsync(T entity);
+    Task<T> UpdateAsync(T entity);
+    Task<bool> DeleteAsync(Guid id);
+    Task<bool> ExistsAsync(Guid id);
+    
+    // // Advanced queries
+    // Task<IEnumerable<T>> FindAsync(Expression<Func<T, bool>> predicate);
+    // Task<T?> FirstOrDefaultAsync(Expression<Func<T, bool>> predicate);
+    // Task<int> CountAsync(Expression<Func<T, bool>>? predicate = null);
+    
+    // // Pagination
+    // Task<(IEnumerable<T> Items, int TotalCount)> GetPagedAsync(
+    //     int pageNumber, 
+    //     int pageSize, 
+    //     Expression<Func<T, bool>>? predicate = null,
+    //     Expression<Func<T, object>>? orderBy = null,
+    //     bool ascending = true);
+}
+using System;
+using System.Diagnostics.Contracts;
+using AutoMapper;
+using Data.Entities;
+using Domain.Models;
+
+namespace Data.Repository;
+
+public interface IClientSessionRepository : IRepository<ClientSession> { }
+
+public class ClientSessionRepository : BaseRepository<ClientSessionEntity, ClientSession>, IClientSessionRepository
+{
+    public ClientSessionRepository(AppDbContext context, IMapper mapper)
+        : base(context, mapper) { }
+}
+// <auto-generated/>
+global using global::Microsoft.AspNetCore.Builder;
+global using global::Microsoft.AspNetCore.Hosting;
+global using global::Microsoft.AspNetCore.Http;
+global using global::Microsoft.AspNetCore.Routing;
+global using global::Microsoft.Extensions.Configuration;
+global using global::Microsoft.Extensions.DependencyInjection;
+global using global::Microsoft.Extensions.Hosting;
+global using global::Microsoft.Extensions.Logging;
+global using global::System;
+global using global::System.Collections.Generic;
+global using global::System.IO;
+global using global::System.Linq;
+global using global::System.Net.Http;
+global using global::System.Net.Http.Json;
+global using global::System.Threading;
+global using global::System.Threading.Tasks;
+//------------------------------------------------------------------------------
+// <auto-generated>
+//     This code was generated by a tool.
+//
+//     Changes to this file may cause incorrect behavior and will be lost if
+//     the code is regenerated.
+// </auto-generated>
+//------------------------------------------------------------------------------
+
+using System;
+using System.Reflection;
+
+[assembly: System.Reflection.AssemblyCompanyAttribute("Cinema")]
+[assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
+[assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyProductAttribute("Cinema")]
+[assembly: System.Reflection.AssemblyTitleAttribute("Cinema")]
+[assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
+
+// Generated by the MSBuild WriteCodeFragment class.
+
+//------------------------------------------------------------------------------
+// <auto-generated>
+//     This code was generated by a tool.
+//
+//     Changes to this file may cause incorrect behavior and will be lost if
+//     the code is regenerated.
+// </auto-generated>
+//------------------------------------------------------------------------------
+
+using System;
+using System.Reflection;
+
+[assembly: Microsoft.AspNetCore.Mvc.ApplicationParts.ApplicationPartAttribute("Microsoft.AspNetCore.OpenApi")]
+
+// Generated by the MSBuild WriteCodeFragment class.
+
+// <autogenerated />
+using System;
+using System.Reflection;
+[assembly: global::System.Runtime.Versioning.TargetFrameworkAttribute(".NETCoreApp,Version=v9.0", FrameworkDisplayName = ".NET 9.0")]
+var builder = WebApplication.CreateBuilder(args);
+
+// Add services to the container.
+// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+builder.Services.AddOpenApi();
+
+var app = builder.Build();
+
+// Configure the HTTP request pipeline.
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
+
+app.UseHttpsRedirection();
+
+var summaries = new[]
+{
+    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
+};
+
+app.MapGet("/weatherforecast", () =>
+{
+    var forecast =  Enumerable.Range(1, 5).Select(index =>
+        new WeatherForecast
+        (
+            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
+            Random.Shared.Next(-20, 55),
+            summaries[Random.Shared.Next(summaries.Length)]
+        ))
+        .ToArray();
+    return forecast;
+})
+.WithName("GetWeatherForecast");
+
+app.Run();
+
+record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
+{
+    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
+}
+using System;
+
+namespace Domain.Models;
+
+public class Session
+{
+    private Session(Guid id, Guid filmId, Guid hallId, DateTime sessionTime, Film film, Hall hall) 
+    {
+        Id = id;
+        SessionTime = sessionTime;
+        FilmId = filmId;
+        HallId = hallId; 
+        Film = film;
+        Hall = hall;
+    }
+
+    public Guid Id { get; }
+    public DateTime SessionTime { get; }
+    public Guid FilmId { get; }
+    public Guid HallId { get; } 
+    public Film Film { get; }
+    public Hall Hall { get; }
+    public List<ClientSession> ClientSessions { get; } = new();
+
+    public static (Session? Session, string Error) Create(Guid filmId, Guid hallId, DateTime sessionTime, Film film, Hall hall)
+    {
+        if (sessionTime < DateTime.UtcNow.AddMinutes(-5)) return (null, "Session cannot be in the past");
+        if (sessionTime > DateTime.UtcNow.AddYears(1)) return (null, "Session cannot be more than 1 year in the future");
+
+        return (new Session(Guid.NewGuid(), filmId, hallId, sessionTime, film, hall), string.Empty);
+    }
+}
+using System;
+
+namespace Domain.Models;
+
+public class Client
+{
+    private Client(Guid id, string name, string surname, int age, string phone)
+    {
+        Id = id;
+        Name = name;
+        Surname = surname; 
+        Age = age;
+        Phone = phone;
+    }
+
+    public Guid Id { get; }
+    public string Name { get; }
+    public string Surname { get; } 
+    public int Age { get; }
+    public string Phone { get; }
+    public List<ClientSession> ClientSessions { get; } = new(); 
+
+    public static (Client? Client, string Error) Create(string name, string surname, int age, string phone) 
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.Length > 250) return (null, "Name must be between 1 and 250 characters");
+        if (string.IsNullOrWhiteSpace(surname) || surname.Length > 250) return (null, "Surname must be between 1 and 250 characters");
+        if (age < 0 || age > 150) return (null, "Age must be between 0 and 150");
+        if (string.IsNullOrWhiteSpace(phone) || phone.Length < 5) return (null, "Phone must be at least 5 characters");
+
+        return (new Client(Guid.NewGuid(), name, surname, age, phone), string.Empty); 
+    }
+}
+using System;
+
+namespace Domain.Models;
+
+public class Film
+{
+    private Film(Guid id, string title, string description, float rate, byte[]? poster)
+    {
+        Id = id;
+        Title = title;
+        Description = description;
+        Rate = rate;
+        Poster = poster;
+    }
+
+    public Guid Id { get; }
+    public string Title { get; }
+    public string Description { get; }
+    public float Rate { get; }
+    public byte[]? Poster { get; }
+    public List<Session> Sessions { get; } = new();
+
+    public static (Film? Film, string Error) Create(string title, string description, float rate, byte[]? poster = null)
+    {
+        if (string.IsNullOrWhiteSpace(title) || title.Length > 200) return (null, "Title must be between 1 and 200 characters");
+        if (string.IsNullOrWhiteSpace(description) || description.Length > 1000) return (null, "Description must be between 1 and 1000 characters");
+        if (rate < 0 || rate > 10) return (null, "Rate must be between 0 and 10");
+
+        return (new Film(Guid.NewGuid(), title, description, rate, poster), string.Empty);
+    }
+}
+using System;
+
+namespace Domain.Models;
+
+public class Hall
+{
+    private Hall(Guid id, int numberOfSeats)
+    {
+        Id = id;
+        NumberOfSeats = numberOfSeats;
+    }
+
+    public Guid Id { get; }
+    public int NumberOfSeats { get; }
+    public List<Session> Sessions { get; } = new();
+
+    public static (Hall? Hall, string Error) Create(int numberOfSeats)
+    {
+        if (numberOfSeats <= 0) return (null, "Number of seats must be greater than 0");
+        if (numberOfSeats > 1000) return (null, "Number of seats cannot exceed 1000");
+
+        return (new Hall(Guid.NewGuid(), numberOfSeats), string.Empty);
+    }
+}
+using System;
+
+namespace Domain.Models;
+
+public class ClientSession
+{
+    private ClientSession(Guid id, Guid clientId, Guid sessionId, Client client, Session session)
+    {
+        Id = id;
+        ClientId = clientId;
+        SessionId = sessionId;
+        Client = client;
+        Session = session;
+    }
+
+    public Guid Id { get; }
+    public Guid ClientId { get; }
+    public Guid SessionId { get; }
+    public Client Client { get; }
+    public Session Session { get; }
+
+    public static (ClientSession? ClientSession, string Error) Create(Client client, Session session)
+    {
+        if (client == null) return (null, "Client cannot be null");
+        if (session == null) return (null, "Session cannot be null");
+
+        return (new ClientSession(Guid.NewGuid(), client.Id, session.Id, client, session), string.Empty);
+    }
+}
+//------------------------------------------------------------------------------
+// <auto-generated>
+//     This code was generated by a tool.
+//
+//     Changes to this file may cause incorrect behavior and will be lost if
+//     the code is regenerated.
+// </auto-generated>
+//------------------------------------------------------------------------------
+
+using System;
+using System.Reflection;
+
+[assembly: System.Reflection.AssemblyCompanyAttribute("Domain")]
+[assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
+[assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyProductAttribute("Domain")]
+[assembly: System.Reflection.AssemblyTitleAttribute("Domain")]
+[assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
+
+// Generated by the MSBuild WriteCodeFragment class.
+
+// <auto-generated/>
+global using global::System;
+global using global::System.Collections.Generic;
+global using global::System.IO;
+global using global::System.Linq;
+global using global::System.Net.Http;
+global using global::System.Threading;
+global using global::System.Threading.Tasks;
+// <autogenerated />
+using System;
+using System.Reflection;
+[assembly: global::System.Runtime.Versioning.TargetFrameworkAttribute(".NETCoreApp,Version=v9.0", FrameworkDisplayName = ".NET 9.0")]

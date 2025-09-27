@@ -1,0 +1,11 @@
+/root/Cinema/Domain/bin/Debug/net9.0/Domain.deps.json
+/root/Cinema/Domain/bin/Debug/net9.0/Domain.dll
+/root/Cinema/Domain/bin/Debug/net9.0/Domain.pdb
+/root/Cinema/Domain/obj/Debug/net9.0/Domain.GeneratedMSBuildEditorConfig.editorconfig
+/root/Cinema/Domain/obj/Debug/net9.0/Domain.AssemblyInfoInputs.cache
+/root/Cinema/Domain/obj/Debug/net9.0/Domain.AssemblyInfo.cs
+/root/Cinema/Domain/obj/Debug/net9.0/Domain.csproj.CoreCompileInputs.cache
+/root/Cinema/Domain/obj/Debug/net9.0/Domain.dll
+/root/Cinema/Domain/obj/Debug/net9.0/refint/Domain.dll
+/root/Cinema/Domain/obj/Debug/net9.0/Domain.pdb
+/root/Cinema/Domain/obj/Debug/net9.0/ref/Domain.dll
